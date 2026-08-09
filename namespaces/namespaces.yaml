@@ -1,0 +1,45 @@
+# Application namespaces
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chonhanh24h-dev
+  labels:
+    app.kubernetes.io/managed-by: argocd
+    environment: dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chonhanh24h-prod
+  labels:
+    app.kubernetes.io/managed-by: argocd
+    environment: prod
+---
+# Platform namespaces
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    app.kubernetes.io/managed-by: argocd
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mongodb
+  labels:
+    app.kubernetes.io/managed-by: argocd
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: redis
+  labels:
+    app.kubernetes.io/managed-by: argocd
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rabbitmq
+  labels:
+    app.kubernetes.io/managed-by: argocd

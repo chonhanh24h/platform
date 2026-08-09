@@ -1,0 +1,28 @@
+# Bitnami RabbitMQ Helm chart values for Production
+# helm repo add bitnami https://charts.bitnami.com/bitnami
+# helm install rabbitmq bitnami/rabbitmq -n rabbitmq -f platform/rabbitmq/values.yaml -f platform/rabbitmq/values-prod.yaml
+
+auth:
+  username: admin
+  password: "" # Set via --set auth.password=... or external secret
+
+replicaCount: 3
+
+persistence:
+  enabled: true
+  storageClass: "gp2"
+  size: 20Gi
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    namespace: monitoring

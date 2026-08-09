@@ -1,0 +1,69 @@
+# helm repo add grafana-community https://grafana-community.github.io/helm-charts
+# helm install loki grafana-community/loki -n monitoring -f platform/loki-stack/values.yaml
+loki:
+  auth_enabled: false
+  commonConfig:
+    replication_factor: 1
+  storage:
+    type: s3
+    bucketNames:
+      chunks: chonhanh24h-dev-loki-chunks
+      ruler: chonhanh24h-dev-loki-ruler
+      admin: chonhanh24h-dev-loki-admin
+    s3:
+      region: ap-southeast-2
+      s3ForcePathStyle: false
+  schemaConfig:
+    configs:
+      - from: "2024-01-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::678419967559:role/chonhanh24h-dev-loki"  # From terraform output
+
+# Promtail collects logs from all pods
+promtail:
+  enabled: true
+  config:
+    clients:
+      - url: http://loki-gateway/loki/api/v1/push
+
+deploymentMode: SingleBinary
+
+singleBinary:
+  replicas: 1
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  persistence:
+    enabled: false  # Using S3
+backend:
+  replicas: 0
+
+read:
+  replicas: 0
+
+write:
+  replicas: 0
+  
+gateway:
+  enabled: true
+  replicas: 1
+
+chunksCache:
+  enabled: true
+  allocatedMemory: 512
+
+resultsCache:
+  enabled: true
+  allocatedMemory: 256

@@ -1,0 +1,29 @@
+﻿apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: web-chonhanh24h-prod
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: chonhanh24h
+    environment: prod
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/chonhanh24h/web-chonhanh24h   # <<< Update to your service repo
+    targetRevision: HEAD
+    path: .
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: chonhanh24h-prod
+  syncPolicy:
+    automated:
+      prune: false    # Manual sync for prod
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

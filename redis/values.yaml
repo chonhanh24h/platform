@@ -1,0 +1,28 @@
+# Bitnami Redis Helm chart values
+# helm repo add bitnami https://charts.bitnami.com/bitnami
+# helm install redis bitnami/redis -n redis -f platform/redis/values.yaml
+
+architecture: standalone
+
+auth:
+  enabled: true
+  password: "" # Set via --set auth.password=... or external secret
+
+master:
+  persistence:
+    enabled: true
+    storageClass: "gp2"
+    size: 8Gi
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    namespace: monitoring

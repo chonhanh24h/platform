@@ -1,0 +1,42 @@
+# Bitnami Redis Helm chart values for Production
+# helm repo add bitnami https://charts.bitnami.com/bitnami
+# helm install redis bitnami/redis -n redis -f platform/redis/values.yaml -f platform/redis/values-prod.yaml
+
+architecture: replication # Use replication in prod for high availability
+
+auth:
+  enabled: true
+  password: "" # Set via --set auth.password=... or external secret
+
+master:
+  persistence:
+    enabled: true
+    storageClass: "gp2"
+    size: 20Gi
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+
+replica:
+  replicaCount: 2
+  persistence:
+    enabled: true
+    storageClass: "gp2"
+    size: 20Gi
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    namespace: monitoring

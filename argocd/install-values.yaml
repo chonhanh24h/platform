@@ -1,0 +1,36 @@
+﻿# helm repo add argo https://argoproj.github.io/argo-helm
+# helm install argocd argo/argo-cd -n argocd --create-namespace -f platform/argocd/install-values.yaml
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: alb
+    annotations:
+      kubernetes.io/ingress.class: alb
+      alb.ingress.kubernetes.io/scheme: internet-facing
+      alb.ingress.kubernetes.io/target-type: ip
+      alb.ingress.kubernetes.io/listen-ports: "[{\"HTTP\": 80}, {\"HTTPS\": 443}]"
+      alb.ingress.kubernetes.io/ssl-redirect: "443"
+      alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-2:678419967559:certificate/e656ece6-c0c9-4c18-a08e-48bab8ef79b8"
+      alb.ingress.kubernetes.io/backend-protocol: HTTPS
+    hosts:
+      - argocd.chonhanh24h.vn
+
+configs:
+  params:
+    server.insecure: false
+  secret:
+    # argocdServerAdminPassword: ""  # bcrypt hash — set during install
+    argocdServerAdminPasswordMtime: "2024-01-01T00:00:00Z"
+
+repoServer:
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+applicationSet:
+  enabled: true
+
+notifications:
+  enabled: true

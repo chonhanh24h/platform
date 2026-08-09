@@ -1,0 +1,48 @@
+﻿# Bitnami MongoDB Helm chart values
+# helm repo add bitnami https://charts.bitnami.com/bitnami
+# helm install mongodb bitnami/mongodb -n mongodb -f platform/mongodb/values.yaml
+
+architecture: standalone   # Use "replicaset" in prod
+
+auth:
+  enabled: true
+  rootPassword: ""         # Set via --set auth.rootPassword=... or external secret
+  databases:
+    - auth-service
+    - core-service
+    - post-service
+    - user-service
+  usernames:
+    - auth-username
+    - core-username
+    - post-username
+    - user-username
+  passwords:
+    - ""
+    - ""
+    - ""
+    - ""                 # Set via external secret
+
+persistence:
+  enabled: true
+  storageClass: "gp2"      # AWS EBS gp2 (provided by EBS CSI driver)
+  size: 20Gi
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+service:
+  type: ClusterIP
+  port: 27017
+
+# Enable metrics for Prometheus
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    namespace: monitoring
