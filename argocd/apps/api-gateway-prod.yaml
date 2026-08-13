@@ -11,9 +11,9 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/chonhanh24h/api-gateway   # <<< Update to your service repo
+    repoURL: https://github.com/chonhanh24h/helm-charts   # <<< Update to your service repo
     targetRevision: HEAD
-    path: .
+    path: api-gateway
     helm:
       valueFiles:
         - values.yaml

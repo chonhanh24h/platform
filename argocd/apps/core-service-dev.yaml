@@ -11,9 +11,9 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/chonhanh24h/core-service   # <<< Update to your service repo
+    repoURL: https://github.com/chonhanh24h/helm-charts   # <<< Update to your service repo
     targetRevision: HEAD
-    path: .
+    path: core-service
     helm:
       valueFiles:
         - values.yaml

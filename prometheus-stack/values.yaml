@@ -16,7 +16,7 @@ grafana:
       alb.ingress.kubernetes.io/ssl-redirect: "443"
       alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-2:678419967559:certificate/e656ece6-c0c9-4c18-a08e-48bab8ef79b8"
     hosts:
-      - grafana.chonhanh24h.vn
+      - grafana.chonhanh24h.com
   persistence:
     enabled: true
     storageClassName: gp2
