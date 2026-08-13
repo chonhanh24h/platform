@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: https://github.com/chonhanh24h/platform   # <<< Update to your platform repo URL
     targetRevision: HEAD
-    path: argocd/apps
+    path: argocd/apps/dev/
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

@@ -1,0 +1,24 @@
+﻿# Apply this after ArgoCD is installed:
+# kubectl apply -f platform/argocd/app-of-apps.yaml -n argocd
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chonhanh24h-apps
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/chonhanh24h/platform   # <<< Update to your platform repo URL
+    targetRevision: HEAD
+    path: argocd/apps/prod/
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
