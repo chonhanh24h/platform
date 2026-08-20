@@ -8,17 +8,14 @@ auth:
   enabled: true
   rootPassword: ""         # Set via --set auth.rootPassword=... or external secret
   databases:
-    - auth-service
     - core-service
     - post-service
     - user-service
   usernames:
-    - auth-username
     - core-username
     - post-username
     - user-username
   passwords:
-    - ""
     - ""
     - ""
     - ""                 # Set via external secret

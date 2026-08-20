@@ -1,0 +1,26 @@
+﻿# helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
+# helm install metrics-server metrics-server/metrics-server \
+#   -n kube-system -f platform/metrics-server/values.yaml
+
+replicas: 1
+
+args:
+  - --kubelet-insecure-tls          # Required for EKS (kubelet uses self-signed certs)
+  - --kubelet-preferred-address-types=InternalIP  # Use node internal IPs
+
+resources:
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+metrics:
+  enabled: true
+
+serviceMonitor:
+  enabled: false  # Set to true if kube-prometheus-stack is installed
+
+podDisruptionBudget:
+  enabled: false  # Enable with minAvailable: 1 for HA setups (replicas >= 2)
