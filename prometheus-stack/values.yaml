@@ -9,12 +9,11 @@ grafana:
     enabled: true
     ingressClassName: alb
     annotations:
-      kubernetes.io/ingress.class: alb
       alb.ingress.kubernetes.io/scheme: internet-facing
       alb.ingress.kubernetes.io/target-type: ip
       alb.ingress.kubernetes.io/listen-ports: "[{\"HTTP\": 80}, {\"HTTPS\": 443}]"
       alb.ingress.kubernetes.io/ssl-redirect: "443"
-      alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-2:678419967559:certificate/3c1c1c16-18c9-4f53-9229-572e26d1c0d3"
+      alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-2:323708468331:certificate/f8406102-cd9d-484e-a772-dce558ac7180"
     hosts:
       - grafana.chonhanh24h.com
   persistence:

@@ -25,7 +25,7 @@ loki:
 
 serviceAccount:
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::678419967559:role/chonhanh24h-dev-loki"  # From terraform output
+    eks.amazonaws.com/role-arn: "arn:aws:iam::323708468331:role/chonhanh24h-dev-loki"  # From terraform output
 
 # Promtail collects logs from all pods
 promtail:
