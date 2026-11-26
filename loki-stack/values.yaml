@@ -1,5 +1,5 @@
-# helm repo add grafana-community https://grafana-community.github.io/helm-charts
-# helm install loki grafana-community/loki -n monitoring -f platform/loki-stack/values.yaml
+# helm repo add grafana https://grafana.github.io/helm-charts
+# helm install loki grafana/loki -n monitoring -f platform/loki-stack/values.yaml
 loki:
   auth_enabled: false
   commonConfig:
@@ -7,9 +7,9 @@ loki:
   storage:
     type: s3
     bucketNames:
-      chunks: chonhanh24h-dev-loki-chunks
-      ruler: chonhanh24h-dev-loki-ruler
-      admin: chonhanh24h-dev-loki-admin
+      chunks: chonhanh24h-dev-loki-logs-v3
+      ruler: chonhanh24h-dev-loki-logs-v3
+      admin: chonhanh24h-dev-loki-logs-v3
     s3:
       region: ap-southeast-2
       s3ForcePathStyle: false
@@ -22,10 +22,27 @@ loki:
         index:
           prefix: loki_index_
           period: 24h
+  limits_config:
+    retention_period: 168h  # 7 days retention for dev (cost optimization)
+    reject_old_samples: true
+    reject_old_samples_max_age: 168h
+    max_query_length: 721h
+    per_stream_rate_limit: 5MB
+    per_stream_rate_limit_burst: 20MB
+    ingestion_rate_mb: 10
+    ingestion_burst_size_mb: 20
+  compactor:
+    working_directory: /var/loki/compactor
+    compactor_ring:
+      kvstore:
+        store: inmemory
+    shared_store: s3
+    retention_enabled: true
+    retention_delete_delay: 2h
 
 serviceAccount:
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::323708468331:role/chonhanh24h-dev-loki"  # From terraform output
+    eks.amazonaws.com/role-arn: "arn:aws:iam::938206616645:role/chonhanh24h-dev-loki"  # From terraform output
 
 # Promtail collects logs from all pods
 promtail:
@@ -33,6 +50,32 @@ promtail:
   config:
     clients:
       - url: http://loki-gateway/loki/api/v1/push
+    snippets:
+      pipelineStages:
+        # 1. Parse CRI / Docker container runtime format
+        - cri: {}
+        # 2. Parse application JSON structured log (from Pino)
+        - json:
+            expressions:
+              level: level
+              service: service
+              environment: environment
+              traceId: traceId
+              context: context
+              durationMs: durationMs
+              msg: message
+        # 3. Promote index labels for high-speed queries without label explosion
+        - labels:
+            level:
+            service:
+            environment:
+        # 4. Drop health checks and metrics probes to reduce log volume & cost
+        - match:
+            selector: '{service=~".+"} |= "GET /health"'
+            action: drop
+        - match:
+            selector: '{service=~".+"} |= "GET /metrics"'
+            action: drop
 
 deploymentMode: SingleBinary
 
@@ -47,6 +90,7 @@ singleBinary:
       memory: 256Mi
   persistence:
     enabled: false  # Using S3
+
 backend:
   replicas: 0
 
@@ -60,10 +104,15 @@ gateway:
   enabled: true
   replicas: 1
 
+# cost: memcached caches are not needed for single-binary dev usage
 chunksCache:
-  enabled: true
-  allocatedMemory: 512
+  enabled: false
 
 resultsCache:
-  enabled: true
-  allocatedMemory: 256
+  enabled: false
+
+lokiCanary:
+  enabled: false
+
+test:
+  enabled: false

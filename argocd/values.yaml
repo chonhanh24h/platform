@@ -1,5 +1,5 @@
-﻿# helm repo add argo https://argoproj.github.io/argo-helm
-# helm install argocd argo/argo-cd -n argocd --create-namespace -f platform/argocd/install-values.yaml
+# helm repo add argo https://argoproj.github.io/argo-helm
+# helm install argocd argo/argo-cd -n argocd --create-namespace -f platform/argocd/values.yaml
 
 server:
   ingress:
@@ -7,14 +7,15 @@ server:
     ingressClassName: alb
     annotations:
       kubernetes.io/ingress.class: alb
+      # Dev: chonhanh24h-dev | Prod: chonhanh24h-prod-internal
+      alb.ingress.kubernetes.io/group.name: chonhanh24h-dev
       alb.ingress.kubernetes.io/scheme: internet-facing
       alb.ingress.kubernetes.io/target-type: ip
       alb.ingress.kubernetes.io/listen-ports: "[{\"HTTP\": 80}, {\"HTTPS\": 443}]"
       alb.ingress.kubernetes.io/ssl-redirect: "443"
-      alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-2:323708468331:certificate/f8406102-cd9d-484e-a772-dce558ac7180"
+      alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-2:938206616645:certificate/fa28cb7f-d450-4a47-aab7-946959fe257b"
       alb.ingress.kubernetes.io/backend-protocol: HTTPS
-    hosts:
-      - argocd.chonhanh24h.com
+    hostname: argocd.chonhanh24h.com
 
 configs:
   params:

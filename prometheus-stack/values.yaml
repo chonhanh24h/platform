@@ -1,4 +1,4 @@
-﻿# helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+# helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 # helm install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
 #   -n monitoring -f platform/prometheus-stack/values.yaml
 
@@ -9,17 +9,38 @@ grafana:
     enabled: true
     ingressClassName: alb
     annotations:
+      # Dev: chonhanh24h-dev | Prod: chonhanh24h-prod-internal
+      alb.ingress.kubernetes.io/group.name: chonhanh24h-dev
       alb.ingress.kubernetes.io/scheme: internet-facing
       alb.ingress.kubernetes.io/target-type: ip
       alb.ingress.kubernetes.io/listen-ports: "[{\"HTTP\": 80}, {\"HTTPS\": 443}]"
       alb.ingress.kubernetes.io/ssl-redirect: "443"
-      alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-2:323708468331:certificate/f8406102-cd9d-484e-a772-dce558ac7180"
+      alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-2:938206616645:certificate/fa28cb7f-d450-4a47-aab7-946959fe257b"
     hosts:
       - grafana.chonhanh24h.com
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
   persistence:
     enabled: true
     storageClassName: gp2
-    size: 5Gi
+    size: 2Gi
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      access: proxy
+      url: http://loki-gateway.monitoring.svc.cluster.local
+      isDefault: false
+      jsonData:
+        maxLines: 1000
+        derivedFields:
+          - datasourceUid: Loki
+            matcherRegex: "traceId[\"':= ]+([a-zA-Z0-9_-]+)"
+            name: TraceID
+            url: '$${__value.raw}'
   dashboardProviders:
     dashboardproviders.yaml:
       apiVersion: 1
@@ -38,10 +59,683 @@ grafana:
         revision: 1
         datasource: Prometheus
 
+      microservices-logs:
+        json: |
+          {
+            "annotations": {
+              "list": [
+                {
+                  "builtIn": 1,
+                  "datasource": "-- Grafana --",
+                  "enable": true,
+                  "hide": true,
+                  "name": "Annotations & Alerts",
+                  "type": "dashboard"
+                }
+              ]
+            },
+            "editable": true,
+            "fiscalYearStartMonth": 0,
+            "graphTooltip": 1,
+            "id": null,
+            "links": [],
+            "liveNow": false,
+            "panels": [
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 0
+                },
+                "id": 100,
+                "title": "System Health & Error Summary",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "Loki"
+                },
+                "fieldConfig": {
+                  "defaults": {
+                    "color": {
+                      "mode": "thresholds"
+                    },
+                    "mappings": [],
+                    "thresholds": {
+                      "mode": "absolute",
+                      "steps": [
+                        { "color": "green", "value": null },
+                        { "color": "#EAB839", "value": 10 },
+                        { "color": "red", "value": 30 }
+                      ]
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 4,
+                  "w": 4,
+                  "x": 0,
+                  "y": 1
+                },
+                "id": 1,
+                "options": {
+                  "colorMode": "value",
+                  "graphMode": "area",
+                  "justifyMode": "auto",
+                  "orientation": "auto",
+                  "reduceOptions": {
+                    "calcs": ["sum"],
+                    "fields": "",
+                    "values": false
+                  },
+                  "textMode": "auto"
+                },
+                "pluginVersion": "10.4.0",
+                "targets": [
+                  {
+                    "datasource": { "type": "loki", "uid": "Loki" },
+                    "editorMode": "code",
+                    "expr": "sum(count_over_time({service=~\"$service\"} | json | level=\"error\" [$__range]))",
+                    "queryType": "range",
+                    "refId": "A"
+                  }
+                ],
+                "title": "Total Errors",
+                "type": "stat"
+              },
+              {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "Loki"
+                },
+                "fieldConfig": {
+                  "defaults": {
+                    "color": {
+                      "mode": "thresholds"
+                    },
+                    "mappings": [],
+                    "thresholds": {
+                      "mode": "absolute",
+                      "steps": [
+                        { "color": "green", "value": null },
+                        { "color": "#EAB839", "value": 50 },
+                        { "color": "red", "value": 200 }
+                      ]
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 4,
+                  "w": 4,
+                  "x": 4,
+                  "y": 1
+                },
+                "id": 2,
+                "options": {
+                  "colorMode": "value",
+                  "graphMode": "area",
+                  "justifyMode": "auto",
+                  "orientation": "auto",
+                  "reduceOptions": {
+                    "calcs": ["sum"],
+                    "fields": "",
+                    "values": false
+                  },
+                  "textMode": "auto"
+                },
+                "pluginVersion": "10.4.0",
+                "targets": [
+                  {
+                    "datasource": { "type": "loki", "uid": "Loki" },
+                    "editorMode": "code",
+                    "expr": "sum(count_over_time({service=~\"$service\"} | json | level=\"warn\" [$__range]))",
+                    "queryType": "range",
+                    "refId": "A"
+                  }
+                ],
+                "title": "Total Warnings",
+                "type": "stat"
+              },
+              {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "Loki"
+                },
+                "fieldConfig": {
+                  "defaults": {
+                    "color": {
+                      "mode": "palette-classic"
+                    },
+                    "mappings": [],
+                    "thresholds": {
+                      "mode": "absolute",
+                      "steps": [
+                        { "color": "blue", "value": null }
+                      ]
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 4,
+                  "w": 4,
+                  "x": 8,
+                  "y": 1
+                },
+                "id": 3,
+                "options": {
+                  "colorMode": "value",
+                  "graphMode": "area",
+                  "justifyMode": "auto",
+                  "orientation": "auto",
+                  "reduceOptions": {
+                    "calcs": ["sum"],
+                    "fields": "",
+                    "values": false
+                  },
+                  "textMode": "auto"
+                },
+                "pluginVersion": "10.4.0",
+                "targets": [
+                  {
+                    "datasource": { "type": "loki", "uid": "Loki" },
+                    "editorMode": "code",
+                    "expr": "sum(count_over_time({service=~\"$service\"} | json | level=\"info\" [$__range]))",
+                    "queryType": "range",
+                    "refId": "A"
+                  }
+                ],
+                "title": "Total Info Logs",
+                "type": "stat"
+              },
+              {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "Loki"
+                },
+                "fieldConfig": {
+                  "defaults": {
+                    "color": {
+                      "mode": "palette-classic"
+                    },
+                    "mappings": [],
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 4,
+                  "w": 12,
+                  "x": 12,
+                  "y": 1
+                },
+                "id": 4,
+                "options": {
+                  "displayMode": "gradient",
+                  "minVizHeight": 10,
+                  "minVizWidth": 0,
+                  "orientation": "horizontal",
+                  "reduceOptions": {
+                    "calcs": ["sum"],
+                    "fields": "",
+                    "values": false
+                  },
+                  "showUnfilled": true
+                },
+                "pluginVersion": "10.4.0",
+                "targets": [
+                  {
+                    "datasource": { "type": "loki", "uid": "Loki" },
+                    "editorMode": "code",
+                    "expr": "sum by (service) (count_over_time({service=~\"$service\"} | json | level=\"error\" [$__range]))",
+                    "queryType": "range",
+                    "refId": "A"
+                  }
+                ],
+                "title": "Errors by Service Distribution",
+                "type": "bargauge"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 5
+                },
+                "id": 101,
+                "title": "Log Rates & Performance Metrics",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "Loki"
+                },
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "drawStyle": "bars",
+                      "lineInterpolation": "linear",
+                      "lineWidth": 1,
+                      "pointSize": 5,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "normal"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": [
+                    {
+                      "matcher": { "id": "byName", "options": "error" },
+                      "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }]
+                    },
+                    {
+                      "matcher": { "id": "byName", "options": "warn" },
+                      "properties": [{ "id": "color", "value": { "fixedColor": "#EAB839", "mode": "fixed" } }]
+                    },
+                    {
+                      "matcher": { "id": "byName", "options": "info" },
+                      "properties": [{ "id": "color", "value": { "fixedColor": "#5794F2", "mode": "fixed" } }]
+                    },
+                    {
+                      "matcher": { "id": "byName", "options": "debug" },
+                      "properties": [{ "id": "color", "value": { "fixedColor": "#8F939D", "mode": "fixed" } }]
+                    }
+                  ]
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 6
+                },
+                "id": 5,
+                "options": {
+                  "legend": {
+                    "calcs": ["sum"],
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": { "type": "loki", "uid": "Loki" },
+                    "editorMode": "code",
+                    "expr": "sum by (level) (count_over_time({service=~\"$service\"} | json | level=~\"$level\" [1m]))",
+                    "queryType": "range",
+                    "refId": "A"
+                  }
+                ],
+                "title": "Log Volume by Level (Per Minute)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "Loki"
+                },
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "drawStyle": "line",
+                      "lineInterpolation": "smooth",
+                      "lineWidth": 2,
+                      "showPoints": "auto"
+                    },
+                    "unit": "ms"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 12,
+                  "y": 6
+                },
+                "id": 6,
+                "options": {
+                  "legend": {
+                    "calcs": ["mean", "max"],
+                    "displayMode": "table",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": { "type": "loki", "uid": "Loki" },
+                    "editorMode": "code",
+                    "expr": "quantile_over_time(0.95, {service=~\"$service\"} | json | unwrap durationMs [1m]) by (service)",
+                    "queryType": "range",
+                    "refId": "A"
+                  }
+                ],
+                "title": "P95 Request Latency / TCP Duration (ms)",
+                "type": "timeseries"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 14
+                },
+                "id": 102,
+                "title": "Live Error Log Stream",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "Loki"
+                },
+                "gridPos": {
+                  "h": 10,
+                  "w": 24,
+                  "x": 0,
+                  "y": 15
+                },
+                "id": 7,
+                "options": {
+                  "dedupStrategy": "none",
+                  "enableLogDetails": true,
+                  "prettifyLogMessage": true,
+                  "showCommonLabels": false,
+                  "showLabels": true,
+                  "showTime": true,
+                  "sortOrder": "Descending",
+                  "wrapLogMessage": true
+                },
+                "targets": [
+                  {
+                    "datasource": { "type": "loki", "uid": "Loki" },
+                    "editorMode": "code",
+                    "expr": "{service=~\"$service\"} | json | level=\"error\" |~ \"(?i)$search\"",
+                    "queryType": "range",
+                    "refId": "A"
+                  }
+                ],
+                "title": "Recent Error Logs Across Services",
+                "type": "logs"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 25
+                },
+                "id": 103,
+                "title": "End-to-End Distributed Trace Investigator",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "Loki"
+                },
+                "gridPos": {
+                  "h": 12,
+                  "w": 24,
+                  "x": 0,
+                  "y": 26
+                },
+                "id": 8,
+                "options": {
+                  "dedupStrategy": "none",
+                  "enableLogDetails": true,
+                  "prettifyLogMessage": true,
+                  "showCommonLabels": false,
+                  "showLabels": true,
+                  "showTime": true,
+                  "sortOrder": "Ascending",
+                  "wrapLogMessage": true
+                },
+                "targets": [
+                  {
+                    "datasource": { "type": "loki", "uid": "Loki" },
+                    "editorMode": "code",
+                    "expr": "{service=~\"$service\"} | json | traceId=~\"(?i).*$traceId.*\" |~ \"(?i)$search\"",
+                    "queryType": "range",
+                    "refId": "A"
+                  }
+                ],
+                "title": "Trace Logs Timeline (Enter Trace ID above to filter)",
+                "type": "logs"
+              }
+            ],
+            "refresh": "10s",
+            "schemaVersion": 39,
+            "tags": ["chonhanh24h", "microservices", "logs", "loki", "tracing"],
+            "templating": {
+              "list": [
+                {
+                  "allValue": ".*",
+                  "current": {
+                    "selected": true,
+                    "text": "All",
+                    "value": "$__all"
+                  },
+                  "datasource": {
+                    "type": "loki",
+                    "uid": "Loki"
+                  },
+                  "definition": "label_values(service)",
+                  "hide": 0,
+                  "includeAll": true,
+                  "label": "Service",
+                  "multi": true,
+                  "name": "service",
+                  "options": [],
+                  "query": {
+                    "label": "service",
+                    "refId": "LokiVariableQueryEditor-VariableQuery",
+                    "stream": "{service=~\"..*\"}",
+                    "type": 1
+                  },
+                  "refresh": 1,
+                  "regex": "",
+                  "skipUrlSync": false,
+                  "sort": 1,
+                  "type": "query"
+                },
+                {
+                  "allValue": ".*",
+                  "current": {
+                    "selected": true,
+                    "text": "All",
+                    "value": "$__all"
+                  },
+                  "hide": 0,
+                  "includeAll": true,
+                  "label": "Level",
+                  "multi": true,
+                  "name": "level",
+                  "options": [
+                    { "selected": true, "text": "All", "value": "$__all" },
+                    { "selected": false, "text": "error", "value": "error" },
+                    { "selected": false, "text": "warn", "value": "warn" },
+                    { "selected": false, "text": "info", "value": "info" },
+                    { "selected": false, "text": "debug", "value": "debug" }
+                  ],
+                  "query": "error,warn,info,debug",
+                  "queryValue": "",
+                  "skipUrlSync": false,
+                  "type": "custom"
+                },
+                {
+                  "current": {
+                    "selected": false,
+                    "text": "",
+                    "value": ""
+                  },
+                  "hide": 0,
+                  "label": "Trace ID",
+                  "name": "traceId",
+                  "options": [
+                    { "selected": true, "text": "", "value": "" }
+                  ],
+                  "query": "",
+                  "skipUrlSync": false,
+                  "type": "textbox"
+                },
+                {
+                  "current": {
+                    "selected": false,
+                    "text": "",
+                    "value": ""
+                  },
+                  "hide": 0,
+                  "label": "Search Message",
+                  "name": "search",
+                  "options": [
+                    { "selected": true, "text": "", "value": "" }
+                  ],
+                  "query": "",
+                  "skipUrlSync": false,
+                  "type": "textbox"
+                }
+              ]
+            },
+            "time": {
+              "from": "now-1h",
+              "to": "now"
+            },
+            "timepicker": {
+              "refresh_intervals": [
+                "5s",
+                "10s",
+                "30s",
+                "1m",
+                "5m"
+              ]
+            },
+            "timezone": "browser",
+            "title": "Chợ Nhanh 24h — Microservices Distributed Logs",
+            "uid": "cn24h-logs",
+            "version": 1
+          }
+
+  alerting:
+    contactpoints.yaml:
+      apiVersion: 1
+      contactPoints:
+        - orgId: 1
+          name: slack-alerts
+          receivers:
+            - uid: slack-receiver
+              type: slack
+              settings:
+                url: "https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX"
+                recipient: "#alerts"
+                title: '{{ template "slack.default.title" . }}'
+                text: |
+                  *Summary:* {{ .CommonAnnotations.summary }}
+                  *Description:* {{ .CommonAnnotations.description }}
+                  *Severity:* `{{ .CommonLabels.severity }}`
+                  *Service:* `{{ .CommonLabels.service }}`
+                  *Environment:* `{{ .CommonLabels.environment }}`
+    policies.yaml:
+      apiVersion: 1
+      policies:
+        - orgId: 1
+          receiver: slack-alerts
+          group_by: ["grafana_folder", "alertname", "service"]
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 4h
+    rules.yaml:
+      apiVersion: 1
+      groups:
+        - orgId: 1
+          name: chonhanh24h-logging-alerts
+          folder: Microservices
+          interval: 1m
+          rules:
+            - uid: microservices-error-spike
+              title: "Microservices Error Spike (> 20 errors / 5m)"
+              condition: B
+              data:
+                - refId: A
+                  relativeTimeRange:
+                    from: 300
+                    to: 0
+                  datasourceUid: Loki
+                  model:
+                    editorMode: code
+                    expr: 'sum by (service) (count_over_time({service=~".+"} | json | level="error" [5m]))'
+                    instant: true
+                    range: false
+                    refId: A
+                - refId: B
+                  relativeTimeRange:
+                    from: 300
+                    to: 0
+                  datasourceUid: __expr__
+                  model:
+                    conditions:
+                      - evaluator:
+                          params: [20]
+                          type: gt
+                        operator:
+                          type: and
+                        query:
+                          params: [B]
+                        reducer:
+                          params: []
+                          type: last
+                        type: query
+                    datasource:
+                      name: Expression
+                      type: __expr__
+                      uid: __expr__
+                    expression: A
+                    reducer: last
+                    refId: B
+                    type: threshold
+              for: 2m
+              annotations:
+                summary: "Service [{{ $labels.service }}] có số lỗi tăng đột biến (> 20 lỗi / 5 phút)"
+                description: "Phát hiện số lượng error log tăng vọt tại service {{ $labels.service }}. Xem chi tiết tại: https://grafana.chonhanh24h.com/d/cn24h-logs"
+              labels:
+                severity: critical
+                team: backend
+                channel: slack
+
 prometheus:
   prometheusSpec:
-    retention: 15d
-    retentionSize: "10GB"
+    retention: 3d            # cost: was 15d
+    retentionSize: "4GB"     # cost: was 10GB
+    scrapeInterval: 60s      # cost: fewer samples -> less CPU/RAM/disk
+    resources:
+      requests:
+        cpu: 100m
+        memory: 400Mi
+      limits:
+        memory: 800Mi
     storageSpec:
       volumeClaimTemplate:
         spec:
@@ -49,7 +743,7 @@ prometheus:
           accessModes: ["ReadWriteOnce"]
           resources:
             requests:
-              storage: 20Gi
+              storage: 10Gi
     # Scrape NestJS services (they expose /metrics via prom-client if configured)
     additionalScrapeConfigs:
       - job_name: chonhanh24h-services
@@ -67,7 +761,7 @@ prometheus:
             regex: (.+)
 
 alertmanager:
-  enabled: true
+  enabled: false   # cost: not needed in dev, saves a pod + PVC
 
 nodeExporter:
   enabled: true
